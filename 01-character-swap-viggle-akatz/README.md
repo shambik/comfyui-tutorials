@@ -76,7 +76,7 @@ Image nodes. Times are measured on the RTX 3080 and include model loading.
 | `09_background_change` | New background with Viggle Long Edit (edit model); the background moves with the camera | promenade | 16.7 min |
 | `08_selfie_render2_only_the_pilot` | Busy selfie, render 2: only the person render 1 missed | render 1's output (copy it into `ComfyUI/input` and pick it in Load Video) | 31 min |
 
-Viggle outputs 1280×736 (0.94 MP). The source clips are 1664×928 (1.5 MP, MiniMax H3) or 1888×1056 (2 MP, LTX).
+Viggle outputs 1280×736 (0.94 MP) by default. For a smaller, faster render set **resolution** on Viggle Long Swap / Viggle Long Edit to **480 (832x480)**: the tutorial's 9.6 s promenade swap took 5.5 min instead of 16.5 min on the 3080. The field is the last one on the node, so the workflows here load unchanged at 736. The source clips are 1664×928 (1.5 MP, MiniMax H3) or 1888×1056 (2 MP, LTX).
 
 ### Viggle Long Swap and the ~5 s windows
 

@@ -25,7 +25,13 @@ from .align import align_keyframe
 
 FPS = 24
 MAX_FRAMES, MIN_FRAMES, LOCK = 124, 90, 17
-SHORT_EDGE = 736
+SHORT_EDGE = 736   # default output size: 1280x736 (16:9), what the tutorial renders
+RESOLUTIONS = ("736 (1280x736)", "480 (832x480)")
+
+
+def short_edge_of(resolution):
+    """The short edge for the node's resolution option; older workflows without the option keep 736."""
+    return 480 if str(resolution or "").startswith("480") else SHORT_EDGE
 SIGMAS = "1.0, 0.990476, 0.965243, 0.923077, 0.8, 0.631579, 0.0"
 PREV = "<previous window>"
 DEFAULTS = {"diffusion_models": "viggle_remake_swap_pruned_int8_convrot.safetensors",
@@ -380,7 +386,8 @@ class ViggleLongSwap:
             "video_vae": (vaes, {"default": _default(vaes, DEFAULTS["video_vae"])}),
             "audio_vae": (vaes, {"default": _default(vaes, DEFAULTS["audio_vae"])}),
         }, "optional": {
-            # field order on the node: models, then the window length, then the keyframes, then notes
+            # field order on the node: models, the window length, the keyframes, notes, resolution (LAST: saved UI
+            # workflows store widget values by position, so a new field anywhere else would shift old values)
             "window_frames": ("INT", {"default": 124, "min": 90, "max": 345, "step": 17, "tooltip":
                               "Frames per Viggle pass, at 24 fps: 124 = 5.2 s (default, what fits a 10 GB card, tested "
                               "on an RTX 3080) ... 345 = 14.4 s (Viggle's maximum). A card with more VRAM can use "
@@ -410,6 +417,9 @@ class ViggleLongSwap:
                          "tooltip": "The same moment in seconds (24 fps). Linked to the frame number: change either one and the other follows."}),
             "notes": ("STRING", {"multiline": True, "default": "", "tooltip":
                       "Optional extra sentence for the prompt, e.g. 'The people far down the street stay as they are.'"}),
+            "resolution": (list(RESOLUTIONS), {"default": RESOLUTIONS[0], "tooltip":
+                           "Output size. 736 = 1280x736 for 16:9 (default, the tutorial's size). 480 = 832x480: faster "
+                           "and lighter on VRAM (Viggle's own default size). Portrait clips get the same sizes turned."}),
         }, "hidden": {"dynprompt": "DYNPROMPT", "unique_id": "UNIQUE_ID"}}
 
     RETURN_TYPES = ("VIDEO", "IMAGE", "STRING")
@@ -427,15 +437,17 @@ class ViggleLongSwap:
 
     def run(self, video, characters, seed, model, text_encoder, video_vae, audio_vae, keyframe_1=None,
             keyframe_1_frame=60, keyframe_2=None, keyframe_2_frame=110, notes="", window_frames=124, keyframe_3=None,
-            keyframe_3_frame=20, keyframe_4=None, keyframe_4_frame=100, dynprompt=None, unique_id=None, **_):
+            keyframe_3_frame=20, keyframe_4=None, keyframe_4_frame=100, resolution=RESOLUTIONS[0], dynprompt=None,
+            unique_id=None, **_):
         fps = float(video.get_frame_rate())
         if abs(fps - FPS) > 0.01:
             raise ValueError(f"Viggle Long Swap: the source is {fps:g} fps; Viggle needs 24 fps. Convert it first, "
                              "e.g. ffmpeg -i in.mp4 -r 24 out_24fps.mp4")
         total = video.get_frame_count()
         width, height = video.get_dimensions()
-        long = SHORT_EDGE * 16 // 9 // 32 * 32
-        cw, ch = (SHORT_EDGE, long) if height > width else (long, SHORT_EDGE)
+        short_edge = short_edge_of(resolution)
+        long = short_edge * 16 // 9 // 32 * 32
+        cw, ch = (short_edge, long) if height > width else (long, short_edge)
         # up to 4 painted keyframes (Viggle's limit per window), in frame order whatever input they came in on
         keyframes = sorted(((n, f) for n, img, f in (("keyframe_1", keyframe_1, keyframe_1_frame),
                                                      ("keyframe_2", keyframe_2, keyframe_2_frame),
@@ -481,7 +493,7 @@ class ViggleLongSwap:
             audio = g.node("TrimAudioDuration", audio=sound.out(0), start_index=start / FPS, duration=frames / FPS)
             cond = {"clip": clip.out(0), "vae": vae.out(0), "audio_vae": avae.out(0), "source": src.out(0),
                     "audio": audio.out(0), "prompt": self.window_prompt(characters, who[k], refs, total, notes),
-                    "frames": frames, "short_edge": SHORT_EDGE,
+                    "frames": frames, "short_edge": short_edge,
                     "pins": ", ".join(str(p) for _, p in refs if p is not None)}
             for i, (ref, _) in enumerate(refs, 1):
                 if ref == PREV:   # the previous window's last carried-over frame, where it lands in this window
@@ -578,6 +590,7 @@ class ViggleLongEdit(ViggleLongSwap):
         req["model"] = (unets, {"default": _default(unets, EDIT_MODEL)})
         opt = dict(base["optional"])
         ordered = {k: opt.pop(k) for k in ("window_frames", "window_seconds")}
+        resolution = opt.pop("resolution")
         ordered["keep"] = ("STRING", {"multiline": True, "default": "", "tooltip":
                            "Who stays exactly as they are, e.g. 'the man with curly grey hair and a light-blue denim jacket'."})
         ordered["setting_from"] = ("STRING", {"multiline": True, "default": "", "tooltip":
@@ -594,6 +607,7 @@ class ViggleLongEdit(ViggleLongSwap):
         notes = opt.pop("notes")
         ordered.update(opt)
         ordered["notes"] = notes
+        ordered["resolution"] = resolution   # last, as on Viggle Long Swap (old saved workflows keep their values)
         return {"required": req, "optional": ordered, "hidden": base["hidden"]}
 
     DESCRIPTION = ("Changes the background of a clip of any length with Viggle Remake's edit model: the people stay, the "
