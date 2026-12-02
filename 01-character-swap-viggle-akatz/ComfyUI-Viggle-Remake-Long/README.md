@@ -23,6 +23,18 @@ loads, caches and frees the models as usual.
 | **Viggle Pick Frame** | One exact frame of a video. `-1` = the last frame. Use it to grab the frame you will paint, or the last frame of a clip to start the next clip from it. |
 | **Viggle Align Keyframe** | Lines a painted frame up with its source frame (scale, shift, colour). Image models move and recolour the picture a little; Viggle snaps to a pinned frame, so that shows as a jump. |
 
+## Resolution
+
+**Viggle Long Swap** and **Viggle Long Edit** have a **resolution** field (the last field on the node):
+
+| resolution | Output (16:9) | Note |
+| --- | --- | --- |
+| `736 (1280x736)` | 1280×736 | Default; the size the tutorial renders. |
+| `480 (832x480)` | 832×480 | Faster and lighter on VRAM: the 9.6 s promenade swap took 5.5 min instead of 16.5 min on an RTX 3080. |
+
+Portrait clips get the same sizes turned (736×1280, 480×832). Workflows saved before this field existed load
+unchanged and render at 736.
+
 ## Install
 
 **Windows, one double-click:** run `install.bat` from this folder. It finds your ComfyUI (portable, desktop app
@@ -143,7 +155,8 @@ refuses otherwise. Use picture mode for people who appear later.
 
 The graph this node builds was tested on an RTX 3080 10 GB with 64 GB RAM: 9.6 s clips (two windows) in picture
 mode and painted mode, one and two people, and people who walk in and out. That took about 16.5 minutes per
-clip, model loading included. The output is 1280×736 (16:9). `tests/test_expand.py` checks that the node builds
+clip, model loading included. The output is 1280×736 (16:9); at resolution 480 the same 9.6 s picture-mode swap
+gave 832×480 in 5.5 min (`tests/test_resolution.py` checks both sizes). `tests/test_expand.py` checks that the node builds
 exactly those graphs. Through the node itself: five 9.6 s swaps (picture, painted, two people, two pictures, people
 who come and go) took 1003-1043 s each, and a 25 s painted swap 2856 s, with no visible jump at any pin or join.
 
