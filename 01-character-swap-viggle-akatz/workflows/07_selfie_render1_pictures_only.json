@@ -1017,7 +1017,7 @@
    ],
    "size": [
     400,
-    572
+    612
    ],
    "flags": {},
    "order": 7,
@@ -1385,6 +1385,23 @@
       "name": "notes"
      },
      "link": null
+    },
+    {
+     "color_off": null,
+     "color_on": null,
+     "dir": null,
+     "label": null,
+     "localized_name": "resolution",
+     "locked": null,
+     "name": "resolution",
+     "nameLocked": null,
+     "removable": null,
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -1461,7 +1478,8 @@
     0.83,
     100,
     4.17,
-    "A handheld phone selfie at a street market; the two friends lean in and out of the frame."
+    "A handheld phone selfie at a street market; the two friends lean in and out of the frame.",
+    "736 (1280x736)"
    ],
    "widgets_values_named": {
     "seed": 126641851344863,

@@ -101,7 +101,7 @@
    ],
    "size": [
     400,
-    572
+    612
    ],
    "flags": {},
    "order": 14,
@@ -469,6 +469,23 @@
       "name": "notes"
      },
      "link": null
+    },
+    {
+     "color_off": null,
+     "color_on": null,
+     "dir": null,
+     "label": null,
+     "localized_name": "resolution",
+     "locked": null,
+     "name": "resolution",
+     "nameLocked": null,
+     "removable": null,
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -543,7 +560,8 @@
     12.25,
     100,
     4.17,
-    "Only the man with the moustache changes; the man in the fedora and the man in the orange cap stay exactly as they are."
+    "Only the man with the moustache changes; the man in the fedora and the man in the orange cap stay exactly as they are.",
+    "736 (1280x736)"
    ],
    "widgets_values_named": {
     "seed": 145881293394426,

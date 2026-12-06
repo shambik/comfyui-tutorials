@@ -67,6 +67,7 @@ Image nodes. Times are measured on the RTX 3080 and include model loading.
 | --- | --- | --- | --- |
 | `00_last_frame_for_joining_clips` | Take a clip's exact last frame (Pick Frame, frame -1), to start the next generated clip on it | `tut_promenade_clip1.mp4` | ~1 s |
 | `01_picture_mode` | One person from a plain picture | `tut_promenade_24fps.mp4` (9.6 s) | 16.7 min |
+| `01b_picture_mode_480` | The same swap at **resolution 480** (832×480): about 3× faster | promenade | 5.5 min |
 | `02_painted_keyframe` | One person from an edited keyframe | promenade | 16.9 min |
 | `03_two_people_painted` | Two people, both edited into one keyframe | `tut_cafe_24fps.mp4` | 17.0 min |
 | `04_two_people_pictures` | Two people from plain pictures | cafe | 17.0 min |
@@ -76,7 +77,7 @@ Image nodes. Times are measured on the RTX 3080 and include model loading.
 | `09_background_change` | New background with Viggle Long Edit (edit model); the background moves with the camera | promenade | 16.7 min |
 | `08_selfie_render2_only_the_pilot` | Busy selfie, render 2: only the person render 1 missed | render 1's output (copy it into `ComfyUI/input` and pick it in Load Video) | 31 min |
 
-Viggle outputs 1280×736 (0.94 MP). The source clips are 1664×928 (1.5 MP, MiniMax H3) or 1888×1056 (2 MP, LTX).
+Viggle Long Swap and Long Edit have a **resolution** field (last field on the node): `736 (1280x736)` is what the workflows use, `480 (832x480)` is about 3× faster. If you update the nodes and open an older workflow, the new field can hide below the node: drag its bottom-right corner down. Viggle outputs 1280×736 (0.94 MP) at the default. The source clips are 1664×928 (1.5 MP, MiniMax H3) or 1888×1056 (2 MP, LTX).
 
 ### Viggle Long Swap and the ~5 s windows
 

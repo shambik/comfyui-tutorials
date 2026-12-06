@@ -96,7 +96,7 @@
    ],
    "size": [
     400,
-    572
+    612
    ],
    "flags": {},
    "order": 5,
@@ -464,6 +464,23 @@
       "name": "notes"
      },
      "link": null
+    },
+    {
+     "color_off": null,
+     "color_on": null,
+     "dir": null,
+     "label": null,
+     "localized_name": "resolution",
+     "locked": null,
+     "name": "resolution",
+     "nameLocked": null,
+     "removable": null,
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -540,7 +557,8 @@
     0.83,
     100,
     4.17,
-    "The woman and the other guests at the tables behind stay as they are."
+    "The woman and the other guests at the tables behind stay as they are.",
+    "736 (1280x736)"
    ],
    "widgets_values_named": {
     "seed": 28959650642666,
