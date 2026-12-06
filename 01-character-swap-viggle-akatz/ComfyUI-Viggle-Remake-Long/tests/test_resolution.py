@@ -55,7 +55,9 @@ for name, (got, want) in checks.items():
     print(f"{'ok ' if got == want else 'BAD'} {name}: {got}")
 for node in (N.ViggleLongSwap, N.ViggleLongEdit):
     optional = list(node.INPUT_TYPES()["optional"])
-    last = optional[-1] == "resolution" and node.INPUT_TYPES()["optional"]["resolution"][1]["default"] == "736 (1280x736)"
-    print(f"{'ok ' if last else 'BAD'} {node.__name__}: resolution is the last field, default 736")
+    # resolution comes right after the older fields; Long Edit's newer edit_what field comes after it (also last-added)
+    tail = optional[-2:] if node is N.ViggleLongEdit else optional[-1:]
+    last = (tail[0] if node is N.ViggleLongEdit else tail[-1]) == "resolution" and node.INPUT_TYPES()["optional"]["resolution"][1]["default"] == "736 (1280x736)"
+    print(f"{'ok ' if last else 'BAD'} {node.__name__}: resolution is the last field before newer ones, default 736")
     failed += [] if last else [node.__name__]
 sys.exit(1 if failed else 0)

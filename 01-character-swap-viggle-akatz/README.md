@@ -10,10 +10,12 @@ of system RAM.
 | [`ComfyUI-Viggle-Remake/`](ComfyUI-Viggle-Remake/) | Viggle's own Viggle Remake nodes (needed), unchanged from Viggle, Apache-2.0 |
 | [`workflows/`](workflows/) | One Viggle workflow per lesson; drag a file onto the ComfyUI canvas |
 | [`workflows/akatz/`](workflows/akatz/) | The akatz workflows from the video, ready to run (H3 Relay's workflow with our settings, GPL-3.0) |
-| [`inputs/`](inputs/) | The AI-generated source clips used in the video (24 fps); copy them into `ComfyUI/input` |
+| [`inputs/`](inputs/) | The AI-generated source clips used in the video (24 fps), the character sheet and the painted keyframe of workflow 10; copy them into `ComfyUI/input` |
+| [`examples/`](examples/) | The result of workflow 10, to compare against |
 
-The character pictures and edited keyframes from the video are **not** included: load your own character
-pictures in the Load Image nodes, and make your own edited keyframes (see "Painted keyframes" below).
+Most character pictures and edited keyframes from the video are **not** included: load your own character
+pictures in the Load Image nodes, and make your own edited keyframes (see "Painted keyframes" below). Included: the
+character sheet `inputs/tut_suitman.png` and the painted keyframe of workflow 10, `inputs/tut_edit_keyframe_oldtown.png`.
 
 ## Setup used in the video
 
@@ -75,6 +77,7 @@ Image nodes. Times are measured on the RTX 3080 and include model loading.
 | `06_long_clip_25s` | The same workflow on a 25 s clip (6 windows) | `tut_promenade25_24fps.mp4` | 47.6 min |
 | `07_selfie_render1_pictures_only` | Busy selfie, render 1: three characters with plain pictures | `tut_selfie15_24fps.mp4` (15.4 s) | 33 min |
 | `09_background_change` | New background with Viggle Long Edit (edit model); the background moves with the camera | promenade | 16.7 min |
+| `10_person_clothes_background_change` | Change the person, their clothes and the place in one pass with Viggle Long Edit (`edit_what` = person, clothes or objects); the new look comes from one painted keyframe | promenade + `tut_edit_keyframe_oldtown.png` | 17.6 min |
 | `08_selfie_render2_only_the_pilot` | Busy selfie, render 2: only the person render 1 missed | render 1's output (copy it into `ComfyUI/input` and pick it in Load Video) | 31 min |
 
 Viggle Long Swap and Long Edit have a **resolution** field (last field on the node): `736 (1280x736)` is what the workflows use, `480 (832x480)` is about 3× faster. If you update the nodes and open an older workflow, the new field can hide below the node: drag its bottom-right corner down. Viggle outputs 1280×736 (0.94 MP) at the default. The source clips are 1664×928 (1.5 MP, MiniMax H3) or 1888×1056 (2 MP, LTX).
@@ -98,6 +101,31 @@ model. Fill in `keep` (who stays), `setting_from`, `setting_to` (the new place, 
 moves, so the background moves the same way). Connect one frame with the background edited to `keyframe_1`, and leave
 `pin_keyframe` **off**: the edited frame is then a look reference and the background moves with the camera. With it
 on, the background freezes on that picture.
+
+### Person, clothes and place change (workflow 10)
+
+Viggle Long Edit is not only for backgrounds. With **edit_what** set to `person, clothes or objects`, the person in
+the source is replaced by the one in your painted keyframe: new face, new clothes, new objects and a new place, moving
+exactly as in the source. In the test, a grey-bearded man in a denim jacket on a beach promenade became a bald man in
+sunglasses, a plain grey t-shirt and jeans on an old-town cobblestone street. The movements (the handshake gesture, the
+laugh, the pointing at the end) follow the source, and the new person and street hold across the join at 5.2 s.
+Result: [`examples/10_edit_person_clothes_background.mp4`](examples/10_edit_person_clothes_background.mp4).
+
+1. **Pick Frame** (frame 60, 2.5 s) and **Save Image**, as in "Painted keyframes" below.
+2. Paint that frame with the new look: the new person (use a character sheet such as `inputs/tut_suitman.png`), their
+   clothes, and the new place, in the same pose and framing. The keyframe of the test, `inputs/tut_edit_keyframe_oldtown.png`,
+   was made with an image model and this instruction: *replace the man with the man from the character sheet, keeping his
+   face, bald head, goatee and round dark-green sunglasses, but dress him in a plain heather-grey t-shirt, dark-blue jeans
+   and white sneakers; same pose, position, size and framing; replace the whole background with a narrow sunny old-town
+   cobblestone street with warm sandstone houses, wooden shutters and a cafe; same light and camera height.*
+3. **Viggle Align Keyframe** (the video, your painted frame, the same time) into `keyframe_1`, with `keyframe_1_frame` 60.
+4. On Viggle Long Edit: `edit_what` = `person, clothes or objects`, **pin_keyframe on** (the new person is pinned at
+   that moment; in background mode it stays off). Fill in `setting_from` (the original person and place), `setting_to`
+   (the new person, clothes and place, as the keyframe shows them), `keep` (what stays: the walking, the camera, the
+   light) and `camera`.
+
+Same limits as the background change: about 7 minutes per 5 seconds of video on the RTX 3080 (the 9.6 s test took
+17.6 min at 1280×736). Paint only one frame, in the first window.
 
 ### Painted keyframes (edited frames)
 

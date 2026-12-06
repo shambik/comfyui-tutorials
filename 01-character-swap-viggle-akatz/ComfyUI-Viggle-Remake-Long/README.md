@@ -20,6 +20,7 @@ loads, caches and frees the models as usual.
 | --- | --- |
 | **Viggle Character** | Who replaces whom: a name, what they look like, which person in the source they replace, an optional frame range, an optional picture. Chain up to four through `more`. |
 | **Viggle Long Swap** | Source video + characters (+ optional painted keyframes) → the swapped video, its frames, and a text plan of the windows. |
+| **Viggle Long Edit** | Source video + one edited frame (+ camera and text) → the edited video. `edit_what` = `background` changes the place around the people; `person, clothes or objects` replaces the person by the one in your edited frame. |
 | **Viggle Pick Frame** | One exact frame of a video. `-1` = the last frame. Use it to grab the frame you will paint, or the last frame of a clip to start the next clip from it. |
 | **Viggle Align Keyframe** | Lines a painted frame up with its source frame (scale, shift, colour). Image models move and recolour the picture a little; Viggle snaps to a pinned frame, so that shows as a jump. |
 
@@ -94,7 +95,11 @@ an edited keyframe sits, the new face copies its expression, which holds a talki
 Up to four keyframes: `keyframe_1` to `keyframe_4` (Viggle takes up to four pictures per window), each with its
 own time; at least one in the first window. The order doesn't matter; the node sorts them by time. The order of the inputs doesn't matter; the node sorts them by frame.
 
-## Background change: Viggle Long Edit
+## Background, person and clothes change: Viggle Long Edit
+
+**Viggle Long Edit** has an **edit_what** field (the last field on the node). `background` (the default) is the
+background change below; `person, clothes or objects` replaces the person in the source by the one in your painted
+keyframe (see "Person, clothes or objects" below). Workflows saved before the field existed load as `background`.
 
 **Viggle Long Edit (background)** uses Viggle Remake's *edit* model
 (`viggle_remake_edit_pruned_int8_convrot.safetensors`, Viggle/Viggle-Remake → int8/) to change everything around the
@@ -108,6 +113,23 @@ people: the place, the weather or the light. Same windows and chaining as Viggle
   camera. On, it pins that one picture and the background freezes.
 
 Tested: a 9.6 s walk-and-talk on a beach promenade, moved to a snowy alpine village, in 16.7 min on the RTX 3080.
+
+### Person, clothes or objects
+
+Set **edit_what** to `person, clothes or objects` and paint ONE frame of the source with the new look: the new person,
+their clothes and objects, and the new place if you want one (Viggle Pick Frame → your image editor → Viggle Align
+Keyframe → `keyframe_1`, `keyframe_1_frame` = that frame). The person in the source is replaced by the one in the
+keyframe and moves exactly as in the source; the camera and timing stay.
+
+- **setting_from:** the original person (and place). **setting_to:** the new person (face, hair, clothes, objects) and
+  the new place, as the keyframe shows them. **keep:** what stays (the walking, the camera, the light).
+- **pin_keyframe on:** the new person is pinned at that moment (in background mode it stays off).
+- Paint only for the first window; later windows take their keyframe from the previous window.
+
+Tested: the 9.6 s promenade clip (a grey-bearded man in a denim jacket on a seaside promenade) became a bald man in
+sunglasses, a plain grey t-shirt and jeans on an old-town cobblestone street, at 1280×736 in 17.6 min on the RTX 3080;
+the movements follow the source and the new person and street hold across the 5.2 s join. `tests/test_edit_what.py`
+checks the prompt of both modes and that the field is the last one.
 
 ## Two ways to swap
 

@@ -97,7 +97,7 @@
    ],
    "size": [
     400,
-    832
+    872
    ],
    "flags": {},
    "order": 2,
@@ -552,6 +552,23 @@
       "name": "resolution"
      },
      "link": null
+    },
+    {
+     "color_off": null,
+     "color_on": null,
+     "dir": null,
+     "label": null,
+     "localized_name": "edit_what",
+     "locked": null,
+     "name": "edit_what",
+     "nameLocked": null,
+     "removable": null,
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "edit_what"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -632,7 +649,8 @@
     100,
     4.17,
     "",
-    "736 (1280x736)"
+    "736 (1280x736)",
+    "background"
    ],
    "widgets_values_named": {
     "seed": 194790410495740,

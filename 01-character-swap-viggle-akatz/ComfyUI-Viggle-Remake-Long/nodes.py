@@ -522,6 +522,7 @@ class ViggleLongSwap:
 
 EDIT_SIGMAS = "1.0, 0.983607, 0.96, 0.923077, 0.857143, 0.705882, 0.0"   # Viggle's edit schedule (remake_edit_api.json)
 EDIT_MODEL = "viggle_remake_edit_pruned_int8_convrot.safetensors"
+EDIT_WHATS = ("background", "person, clothes or objects")
 
 
 def edit_prompt(keep: str, setting_from: str, setting_to: str, refs: list, total: int, notes: str, camera: str = "") -> str:
@@ -577,6 +578,54 @@ N/A
 """
 
 
+def edit_prompt_change(keep, who_from, who_to, refs, total, notes, camera=""):
+    """Viggle edit-mode prompt for changing the person, clothes and objects (and the place, if the keyframe shows a new
+    one): <Subject 2> in the source becomes <Subject 3>, who is shown in the keyframe; the movement, camera and timing
+    of the source are kept."""
+    label = f"a {total / FPS:.1f} s single continuous shot with no cut"
+    notes = (" " + notes.strip()) if notes and notes.strip() else ""
+    nl = "\n"
+    pics, keys = [], []
+    for i, (_, pin) in enumerate(refs, 1):
+        if pin is None:
+            pics.append(f"<Picture {i}> is a reference picture showing <Subject 3> in the place of <Subject 2>; it shows the look of <Subject 3>, not a frame of the target video.")
+            keys.append(f"<Picture {i}> (reference): the look of <Subject 3> - face, hair, clothes and props - is taken from <Picture {i}>; its framing is not copied, because the camera follows <Video 1>.")
+        else:
+            pics.append(f"<Picture {i}> is a frame of the target video, exactly as the target video shows it at that moment.")
+            keys.append(f"<Picture {i}> (target keyframe): fully_preserved - the target video passes through this exact frame.")
+    cam = camera.strip().rstrip(".")
+    cam_line = f" The camera moves exactly as in <Video 1>: {cam}." if cam else " The camera moves exactly as in <Video 1>."
+    match = ", ".join(f"<Picture {i}> at {ts(pin)}" for i, (_, pin) in enumerate(refs, 1) if pin is not None)
+    matching = (", matching " + match) if match else ""
+    return f"""subject_definitions:
+<Video 1> is the source video for the target video edit: {label}.
+{nl.join(pics)}
+<Subject 1> is {keep.strip().rstrip(".")}.
+<Subject 2> is the original in <Video 1>: {who_from.strip().rstrip(".")}.
+<Subject 3> is {who_to.strip().rstrip(".")}.
+
+summary:
+[video editing] The target video is an edited version of <Video 1>. <Subject 2> (the person and the place around him) is replaced by <Subject 3> (the new person in the new place), who moves, acts and speaks exactly as <Subject 2> does in <Video 1>, with the same framing, camera motion and timing.{notes}
+
+retention_analysis:
+<Video 1> (source video editing): fully_preserved - the camera motion, the framing, every movement and its timing are copied frame for frame; only the people, clothes, objects and place described below change.
+{nl.join(keys)}
+<Subject 1> (appears in [Shot 1]): fully_preserved - the movement, the camera and the sunlight of <Video 1>.
+<Subject 2> (appears in [Shot 1]): replaced - neither the person nor the place of <Subject 2> appears anywhere in the target video; <Subject 3> does the exact movements.
+<Subject 3> (appears in [Shot 1]): new - <Subject 3> has the face, hair, clothes and surroundings described above and shown in the keyframe, in every frame.
+
+detailed_description:
+The target video is a realistic live-action video with the same camera and timing as <Video 1>.{notes}
+[Shot 1] From 00:00.000 to the end, one continuous shot. From the very first frame <Subject 3> takes the place of <Subject 2> and stays consistent in every frame; <Subject 3> moves exactly as <Subject 2> does in <Video 1>{matching}.{cam_line}
+
+overall_soundscape:
+The soundtrack of <Video 1>, unchanged.
+
+non_diegetic_music:
+N/A
+"""
+
+
 class ViggleLongEdit(ViggleLongSwap):
     """Change the background / setting of a clip of any length with Viggle Remake's edit model: the people stay, the
     place around them changes. Same windows and chaining as Viggle Long Swap; the first window is pinned to one edited
@@ -592,39 +641,47 @@ class ViggleLongEdit(ViggleLongSwap):
         ordered = {k: opt.pop(k) for k in ("window_frames", "window_seconds")}
         resolution = opt.pop("resolution")
         ordered["keep"] = ("STRING", {"multiline": True, "default": "", "tooltip":
-                           "Who stays exactly as they are, e.g. 'the man with curly grey hair and a light-blue denim jacket'."})
+                           "Background mode: who stays exactly as they are, e.g. 'the man with curly grey hair and a light-blue denim jacket'. Person mode: what stays, e.g. 'his walking, the camera movement and the warm afternoon sunlight'."})
         ordered["setting_from"] = ("STRING", {"multiline": True, "default": "", "tooltip":
-                                   "The place in the source now, e.g. 'a sunny seaside promenade with a beach and the sea'."})
+                                   "Background mode: the place in the source now, e.g. 'a sunny seaside promenade with a beach and the sea'. Person mode: the original person (and place) to replace, e.g. 'a man with short curly grey hair and a white beard in a denim jacket, walking along a seaside promenade'."})
         ordered["setting_to"] = ("STRING", {"multiline": True, "default": "", "tooltip":
-                                 "The new place, in detail, e.g. 'a snowy mountain village street on a sunny winter day'."})
+                                 "Background mode: the new place, in detail, e.g. 'a snowy mountain village street on a sunny winter day'. Person mode: the new person (face, hair, clothes, objects) and the new place, as your keyframe shows them."})
         ordered["camera"] = ("STRING", {"multiline": True, "default": "", "tooltip":
                              "How the camera moves in the source, e.g. 'the camera tracks backward in front of him as he "
                              "walks'. The new background moves the same way."})
         ordered["pin_keyframe"] = ("BOOLEAN", {"default": False, "tooltip":
-                                   "Off (recommended): the edited frame is only a look reference, so the new background "
+                                   "Background mode, off (recommended): the edited frame is only a look reference, so the new background "
                                    "moves with the camera. On: the video passes exactly through the edited frame, which can "
-                                   "freeze the background."})
+                                   "freeze the background. Person mode: turn it ON, so the new person is pinned at that moment."})
         notes = opt.pop("notes")
         ordered.update(opt)
         ordered["notes"] = notes
         ordered["resolution"] = resolution   # last, as on Viggle Long Swap (old saved workflows keep their values)
+        ordered["edit_what"] = (list(EDIT_WHATS), {"default": EDIT_WHATS[0], "tooltip":
+                                "background: the people stay and the place changes. person, clothes or objects: the person in the "
+                                "source is replaced by the one in your edited keyframe (new face, clothes, objects and place), "
+                                "moving exactly as in the source. Paint ONE frame with the new look and connect it to keyframe_1."})
         return {"required": req, "optional": ordered, "hidden": base["hidden"]}
 
-    DESCRIPTION = ("Changes the background of a clip of any length with Viggle Remake's edit model: the people stay, the "
-                   "place around them changes. Connect one edited frame (the source frame with the new background) to "
-                   "keyframe_1; the windows are chained like Viggle Long Swap.")
+    DESCRIPTION = ("Edits a clip of any length with Viggle Remake's edit model. edit_what = background: the people stay, "
+                   "the place around them changes. edit_what = person, clothes or objects: the person is replaced by the one "
+                   "in your edited frame (new face, clothes, objects and place), moving as in the source. Connect one edited "
+                   "frame (a source frame painted with the new look) to keyframe_1; the windows are chained like Viggle Long Swap.")
     SIGMAS = EDIT_SIGMAS
 
     def window_prompt(self, characters, who, refs, total, notes):
         keep, setting_from, setting_to, camera = self._edit
+        if getattr(self, "_change", False):
+            return edit_prompt_change(keep, setting_from, setting_to, refs, total, notes, camera)
         return edit_prompt(keep, setting_from, setting_to, refs, total, notes, camera)
 
     def run(self, video, seed, model, text_encoder, video_vae, audio_vae, keep="", setting_from="", setting_to="",
-            camera="", pin_keyframe=False, keyframe_1=None, **kw):
+            camera="", pin_keyframe=False, keyframe_1=None, edit_what="background", **kw):
+        self._change = str(edit_what).startswith("person")
         if keyframe_1 is None:
-            raise ValueError("Viggle Long Edit: connect an edited frame (the source frame with the new background) to keyframe_1.")
+            raise ValueError("Viggle Long Edit: connect an edited frame (a source frame painted with the new background, or with the new person) to keyframe_1.")
         if not keep.strip() or not setting_to.strip():
-            raise ValueError("Viggle Long Edit: fill in 'keep' (who stays) and 'setting_to' (the new place).")
+            raise ValueError("Viggle Long Edit: fill in 'keep' (who or what stays) and 'setting_to' (the new place, or the new person).")
         self._edit = (keep, setting_from or "the original location", setting_to, camera)
         self.unpin_first = not pin_keyframe
         scene = [{"name": "the scene", "look": "", "replaces": "", "first": 0, "last": -1, "picture": None}]
