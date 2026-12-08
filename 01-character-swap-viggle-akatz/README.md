@@ -13,9 +13,17 @@ of system RAM.
 | [`inputs/`](inputs/) | The AI-generated source clips used in the video (24 fps), the character sheet and the painted keyframe of workflow 10; copy them into `ComfyUI/input` |
 | [`examples/`](examples/) | The result of workflow 10, to compare against |
 
-Most character pictures and edited keyframes from the video are **not** included: load your own character
-pictures in the Load Image nodes, and make your own edited keyframes (see "Painted keyframes" below). Included: the
-character sheet `inputs/tut_suitman.png` and the painted keyframe of workflow 10, `inputs/tut_edit_keyframe_oldtown.png`.
+Included: the character sheet `inputs/tut_suitman.png` and the painted keyframes of workflows 02, 05, 06, 09 and 10,
+so those run as they are. The other workflows load character pictures that are **not** included: pick your own picture
+in each Load Image node listed here before you queue.
+
+| Workflow | Load Image / Load Video that needs your own file |
+| --- | --- |
+| `03_two_people_painted` | `tut_paint_cafe_061.png`: your painted cafe frame with both new people |
+| `04_two_people_pictures` | `tut_recordstore.png`: a picture of the second new person |
+| `07_selfie_render1_pictures_only` | `tut_char_fedora.png`, `tut_char_cap.png`, `tut_char_pilot_clean.png`: a picture of each new person |
+| `08_selfie_render2_only_the_pilot` | the three pictures above, render 1's output as the video, and your two painted frames |
+| `akatz/a1_one_person`, `akatz/a4b_two_people_pass2_right` | `tut_recordstore.png` (a4b also loads pass 1's output) |
 
 ## Setup used in the video
 
@@ -135,8 +143,11 @@ where the old one stood, in the same pose.
 1. **Viggle Pick Frame** at the moment you want (first ~4.5 s), with `editor_margin` 7 if your image model zooms in
    when it edits. Connect **Save Image**, select it, and press the **blue play button** above it ("Execute to
    selected output nodes"). Only that branch runs, and the frame is saved in about a second.
-2. Edit it.
-3. **Viggle Align Keyframe** (the video, your edited image, the same time) lines it up with the source frame and
+2. Edit it yourself, outside ComfyUI, in an image editor or an image model: the new person in the same pose, size and
+   place. ComfyUI does not paint it: Pick Frame and Save Image only export the original frame.
+3. Pick **your edited file** in the Load Image node that feeds Viggle Align Keyframe. If that node holds the unedited
+   frame (or any frame where the old person still stands), Viggle pins the old person and the swap does not happen.
+4. **Viggle Align Keyframe** (the video, your edited image, the same time) lines it up with the source frame and
    matches the colours. Connect it to `keyframe_1`, with the same time in `keyframe_1_seconds`.
 
 ### People who walk in later, and talking faces (workflows 07 and 08)
