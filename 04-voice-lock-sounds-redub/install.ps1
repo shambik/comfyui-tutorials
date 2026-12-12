@@ -59,6 +59,11 @@ $Models = @(
 Write-Host ""
 Say "Voice lock, sounds and redub (MiniMax H3) - installer" Cyan
 Say "--------------------------------------------------------" Cyan
+Write-Host ""
+Say "THIS INSTALLS NEW CUSTOM NODES AND NEW PYTHON PACKAGES. SO NOTHING CAN BREAK IN THE COMFYUI YOU USE" Yellow
+Say "EVERY DAY, USE A SEPARATE COMFYUI WITH ITS OWN VENV FOR THIS TUTORIAL: AFTER YOU PICK YOUR COMFYUI FOLDER," Yellow
+Say "THIS INSTALLER OFFERS TO MAKE THAT COPY FOR YOU. Nothing is downloaded or changed before you answer Y." Yellow
+Write-Host ""
 
 # ---------------------------------------------------------------- find ComfyUI
 function Resolve-Comfy($p) {
@@ -67,7 +72,7 @@ function Resolve-Comfy($p) {
     # The folder with custom_nodes + models: ComfyUI itself, or the ComfyUI folder inside the portable build,
     # or the base folder of the ComfyUI desktop app.
     foreach ($c in @($p, (Join-Path $p "ComfyUI"))) {
-        if ((Test-Path (Join-Path $c "custom_nodes")) -and (Test-Path (Join-Path $c "models"))) { return $c }
+        if ((Test-Path (Join-Path $c "custom_nodes")) -and ((Test-Path (Join-Path $c "models")) -or (Test-Path (Join-Path $c "run_comfyui_h3voice.bat")))) { return $c }
     }
     return $null
 }
@@ -109,12 +114,103 @@ while (-not $Py) {
 }
 if ($Py -ne "skip") { Say "ComfyUI's Python: $Py" }
 
+# ---------------------------------------------------------------- optional: a separate copy with its own venv
+# The copy gets this ComfyUI's program files (not its models, custom nodes, inputs, outputs or user settings), a new venv
+# with the same Python version, the same PyTorch build and ComfyUI's own requirements. It reads its models from this
+# ComfyUI's models folder (--models-directory in its start file), so nothing large is copied. Everything below then
+# installs into the copy, and the ComfyUI you have is not touched at all.
+$ModelsDir = Join-Path $Comfy "models"
+$Copied = $false
+$CopyName = (Split-Path $Comfy -Leaf) + "-h3voice"
+$CopyDir = Join-Path (Split-Path $Comfy -Parent) $CopyName
+$StartBat = Join-Path $CopyDir "run_comfyui_h3voice.bat"
+function Run-Show([string]$exe, [string[]]$argv) {
+    # runs a native command, shows its last line live-ish and logs everything
+    $ErrorActionPreference = "Continue"
+    & $exe @argv 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $Log -Append | Where-Object { $_ -match '^Successfully|^ERROR|error:' } | ForEach-Object { Say "    $_" }
+    $c = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    return $c
+}
+$given = Join-Path $Comfy "run_comfyui_h3voice.bat"
+if (Test-Path -LiteralPath $given) {
+    # Pointed straight at a copy made before: its models live where its start file says.
+    $m = Select-String -LiteralPath $given -Pattern '--models-directory "([^"]+)"'
+    if ($m) { $ModelsDir = $m.Matches[0].Groups[1].Value }
+    $Py = Join-Path $Comfy "venv\Scripts\python.exe"; $Copied = $true; $StartBat = $given
+    Say "This is the separate tutorial copy; models are shared from $ModelsDir" Cyan
+} elseif (Test-Path -LiteralPath (Join-Path $CopyDir "venv\Scripts\python.exe")) {
+    Write-Host ""
+    Say "Found the separate tutorial copy made before: $CopyDir" Cyan
+    $use = $true
+    if (-not $Yes) { $use = (Ask "Install into that copy (recommended)? [Y/N] ") -match '^(y|yes)$' }
+    if ($use) { $Comfy = $CopyDir; $Py = Join-Path $CopyDir "venv\Scripts\python.exe"; $Copied = $true }
+} elseif ($Py -ne "skip" -and (Test-Path (Join-Path $Comfy "main.py"))) {
+    $ErrorActionPreference = "Continue"
+    $pyVer = (& $Py -s -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null | Select-Object -Last 1)
+    $tv = @(& $Py -s -c "import importlib.metadata as m`nfor p in ('torch', 'torchvision', 'torchaudio'):`n    try: print(p + '==' + m.version(p))`n    except Exception: pass" 2>$null)
+    $ErrorActionPreference = "Stop"
+    $torchLine = $tv | Where-Object { $_ -like "torch==*" } | Select-Object -First 1
+    if ($pyVer -and $torchLine) {
+        $local = if ($torchLine -match '\+(\w+)$') { $Matches[1] } else { "" }
+        $index = if ($local -match '^(cu\d+|cpu|rocm[\d.]+|xpu)$') { "https://download.pytorch.org/whl/$local" } else { "" }
+        $torchPkgs = @($tv | ForEach-Object { $_ -replace '\+\w+$', '' })
+        Write-Host ""
+        Say "RECOMMENDED: a separate copy of this ComfyUI with its own venv, so nothing can break in this one." Cyan
+        Say "  New folder:   $CopyDir"
+        Say "  It copies:    ComfyUI's program files only (no models, custom nodes, inputs, outputs or settings)"
+        Say "  New venv:     Python $pyVer, $($torchPkgs -join ' ')$(if ($local) { " ($local build)" }), ComfyUI's requirements"
+        Say "                (about 3 GB of downloads for PyTorch)"
+        Say "  Models:       shared from $ModelsDir (not copied; the tutorial's models are downloaded there)"
+        Say "  Start it with run_comfyui_h3voice.bat in the new folder (port 8189, so both can run)."
+        $mk = $true
+        if (-not $Yes) { $mk = (Ask "Make the separate copy and install the tutorial into it? [Y/N] ") -match '^(y|yes)$' }
+        if ($mk) {
+            "separate copy: yes" | Out-File $Log -Append -Encoding utf8
+            # A Python to make the venv: the py launcher's Python $pyVer, else ComfyUI's own Python (works unless portable).
+            $base = $null
+            if (Get-Command py -ErrorAction SilentlyContinue) {
+                $ErrorActionPreference = "Continue"; & py "-$pyVer" -c "pass" *> $null; $okPy = ($LASTEXITCODE -eq 0); $ErrorActionPreference = "Stop"
+                if ($okPy) { $base = @("py", "-$pyVer") }
+            }
+            if (-not $base -and $Py -notmatch 'python_embeded') { $base = @($Py) }
+            if (-not $base) { Fail "making a venv needs Python $pyVer from python.org (the portable build's Python cannot make one). Install it, then run the installer again." }
+            Say "  Copying ComfyUI's program files to $CopyDir"
+            $xd = @("models", "custom_nodes", "input", "output", "temp", "user", "venv", ".venv", ".git", "__pycache__") | ForEach-Object { Join-Path $Comfy $_ }
+            $ErrorActionPreference = "Continue"
+            & robocopy $Comfy $CopyDir /E /XD @xd /XF "*.pyc" /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-File $Log -Append -Encoding utf8
+            $rc = $LASTEXITCODE
+            $ErrorActionPreference = "Stop"
+            if ($rc -ge 8) { Fail "copying ComfyUI failed (robocopy code $rc)" }
+            New-Item -ItemType Directory -Force (Join-Path $CopyDir "custom_nodes"), (Join-Path $CopyDir "input") | Out-Null
+            Say "  Making the venv (Python $pyVer)"
+            $vexe = $base[0]; $vargs = @($base | Select-Object -Skip 1) + @("-m", "venv", (Join-Path $CopyDir "venv"))
+            if ((Run-Show $vexe $vargs) -ne 0) { Fail "could not make the venv (see $Log)" }
+            $NewPy = Join-Path $CopyDir "venv\Scripts\python.exe"
+            Say "  Installing $($torchPkgs -join ' ') (this takes a while)"
+            $targs = @("-m", "pip", "install", "--disable-pip-version-check") + $torchPkgs
+            if ($index) { $targs += @("--index-url", $index) }
+            if ((Run-Show $NewPy $targs) -ne 0) { Fail "could not install PyTorch into the copy's venv (see $Log)" }
+            Say "  Installing ComfyUI's requirements"
+            if ((Run-Show $NewPy @("-m", "pip", "install", "--disable-pip-version-check", "-r", (Join-Path $CopyDir "requirements.txt"))) -ne 0) { Fail "could not install ComfyUI's requirements into the copy's venv (see $Log)" }
+            $bat = "@echo off`r`nrem The separate ComfyUI for the H3 voice tutorial: its own venv, models shared from the original ComfyUI.`r`n" +
+                   "cd /d `"%~dp0`"`r`nvenv\Scripts\python.exe main.py --models-directory `"$ModelsDir`" --port 8189 " +
+                   "--reserve-vram 0.9 --enable-dynamic-vram --async-offload 2 %*`r`npause`r`n"
+            [IO.File]::WriteAllText($StartBat, $bat, (New-Object Text.ASCIIEncoding))
+            Say "  The copy is ready: $CopyDir" Green
+            $Comfy = $CopyDir; $Py = $NewPy; $Copied = $true
+        }
+    } else { Say "Could not read the Python or PyTorch version of this ComfyUI, so no separate copy is offered." Yellow }
+} elseif (-not (Test-Path (Join-Path $Comfy "main.py"))) {
+    Say "This ComfyUI cannot be copied (ComfyUI desktop app?). For a separate one, see README.md, 'A separate ComfyUI for this tutorial'." Yellow
+}
+
 # ---------------------------------------------------------------- the plan
 $todoNodes = $Nodes | Where-Object { -not (Test-Path (Join-Path $Comfy "custom_nodes\$($_.Name)")) }
 $haveNodes = $Nodes | Where-Object { Test-Path (Join-Path $Comfy "custom_nodes\$($_.Name)") }
 $todoModels = @(); $haveModels = @()
 foreach ($m in $Models) {
-    $dest = Join-Path $Comfy "models\$($m.Dir)\$($m.File)"
+    $dest = Join-Path $ModelsDir "$($m.Dir)\$($m.File)"
     if ((Test-Path -LiteralPath $dest) -and (Get-Item -LiteralPath $dest).Length -eq $m.Size) { $haveModels += $m } else { $todoModels += $m }
 }
 [double]$needBytes = 0
@@ -137,6 +233,8 @@ Say "  Models from Hugging Face:"
 foreach ($m in $Models) {
     $state = if ($haveModels -contains $m) { "already there" } else { "download" }
     Say ("    {0,-60} {1,7:N2} GB  models\{2,-17} [{3}]" -f $m.File, ($m.Size / 1e9), $m.Dir, $state)
+}
+if ($Copied) { Say "  (models go to $ModelsDir, which the copy shares)"
 }
 Say "  The input files (pictures, voices, clips) into ComfyUI\input, and the 5 workflows into your workflow list"
 Write-Host ""
@@ -236,18 +334,29 @@ if (-not $tool) {
         Write-Host ""
         Say "  These $($missing.Count) Python packages are missing:" Cyan
         Say ("    " + ($missing -join ", "))
-        Say "  THEY GO INTO THEIR OWN FOLDER: $PkgDir"
-        Say "  NOTHING ALREADY INSTALLED IN COMFYUI'S PYTHON IS CHANGED, UPGRADED OR REMOVED."
-        Say "  ComfyUI finds the folder through one small file: $PthName in its site-packages."
-        Say "  To undo it later, delete that folder and that file."
+        if ($Copied) {
+            Say "  THEY GO INTO THE SEPARATE COPY'S OWN VENV ONLY: $(Split-Path (Split-Path $Py -Parent) -Parent)"
+            Say "  Packages already in that venv keep their versions."
+        } else {
+            Say "  THEY GO INTO THEIR OWN FOLDER: $PkgDir"
+            Say "  NOTHING ALREADY INSTALLED IN COMFYUI'S PYTHON IS CHANGED, UPGRADED OR REMOVED."
+            Say "  ComfyUI finds the folder through one small file: $PthName in its site-packages."
+            Say "  To undo it later, delete that folder and that file."
+        }
         $ok = $true
         if (-not $Yes) { $ok = (Ask "  Download and install these Python packages? [Y/N] ") -match '^(y|yes)$' }
         if (-not $ok) {
             Say "  Python packages skipped. FaceRefine, MelBandRoFormer and VideoHelperSuite may not load until they are installed." Yellow
         } else {
             "python packages: yes" | Out-File $Log -Append -Encoding utf8
-            New-Item -ItemType Directory -Force $PkgDir | Out-Null
             $ErrorActionPreference = "Continue"
+            if ($Copied) {
+                $code = Run-Native $Py (@("-s", "-m", "pip", "install", "--no-deps", "--disable-pip-version-check", "--no-warn-script-location") + $missing)
+                $ErrorActionPreference = "Stop"
+                if ($code -ne 0) { Fail "could not install the Python packages into the copy's venv (see $Log)" }
+                Say "  Installed into the copy's venv"
+            } else {
+            New-Item -ItemType Directory -Force $PkgDir | Out-Null
             if ($tool -eq "pip") { $code = Run-Native $Py (@("-s", "-m", "pip", "install", "--no-deps", "--upgrade", "--disable-pip-version-check", "--no-warn-script-location", "--target", $PkgDir) + $missing) }
             else { $code = Run-Native "uv" (@("pip", "install", "--python", $Py, "--no-deps", "--target", $PkgDir) + $missing) }
             $ErrorActionPreference = "Stop"
@@ -260,6 +369,7 @@ if (-not $tool) {
             [IO.File]::WriteAllText((Join-Path $site $PthName), $PkgDir + "`r`n", (New-Object Text.UTF8Encoding($false)))
             Say "  Installed into $PkgDir"
             Say "  Added $(Join-Path $site $PthName)"
+            }
         }
     }
     # Check that every module the node packs import loads in ComfyUI's Python.
@@ -279,7 +389,7 @@ if (-not $tool) {
 Write-Host ""
 Say "[3/4] Models (a stopped download resumes when you run the installer again)" Cyan
 foreach ($m in $Models) {
-    $dir = Join-Path $Comfy "models\$($m.Dir)"
+    $dir = Join-Path $ModelsDir $m.Dir
     $dest = Join-Path $dir $m.File
     if ($haveModels -contains $m) { Say "  $($m.File): already there"; continue }
     New-Item -ItemType Directory -Force $dir | Out-Null
@@ -306,7 +416,8 @@ Say "  workflows -> user\default\workflows\voice-lock-sounds-redub (Workflows pa
 
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ""
-Say "Done. Restart ComfyUI, then open a workflow from the Workflows panel (folder voice-lock-sounds-redub)." Green
+if ($Copied) { Say "Done. Start the separate ComfyUI with $StartBat (http://127.0.0.1:8189), then open a workflow from the Workflows panel (folder voice-lock-sounds-redub)." Green }
+else { Say "Done. Restart ComfyUI, then open a workflow from the Workflows panel (folder voice-lock-sounds-redub)." Green }
 Say "Lessons 3 and 4: the face tracker downloads InsightFace's buffalo_l face pack (~290 MB) by itself on the first run." Green
 Say "Log: $Log"
 exit 0

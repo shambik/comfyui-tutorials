@@ -7,11 +7,9 @@ it installs the node packs, the models and the inputs after you answer Y (Python
 [README](README.md#install) lists every node pack and model with its download link if you prefer to do it by hand.
 Times are fresh runs (nothing cached) on an RTX 3080 with 10 GB.
 
-> **ABOUT PYTHON PACKAGES: `install.bat` CAN INSTALL THE PYTHON PACKAGES THREE OF THE NODE PACKS NEED, BUT ONLY
-> AFTER A SEPARATE Y/N QUESTION THAT LISTS THEM. THEY GO INTO THEIR OWN FOLDER (`h3_voice_python_packages`, NEXT
-> TO YOUR COMFYUI FOLDER). NOTHING ALREADY INSTALLED IN COMFYUI'S PYTHON IS CHANGED, UPGRADED OR REMOVED, SO IT
-> WON'T BREAK YOUR ENVIRONMENT. TO UNDO IT, DELETE THAT FOLDER AND `h3_voice_python_packages.pth` IN COMFYUI'S
-> `site-packages`.**
+> **THIS TUTORIAL INSTALLS NEW CUSTOM NODES AND NEW PYTHON PACKAGES. SO NOTHING CAN BREAK IN THE COMFYUI YOU
+> USE EVERY DAY, INSTALL IT INTO A NEW, SEPARATE COMFYUI WITH ITS OWN VENV: `install.bat` OFFERS TO MAKE THAT COPY
+> FOR YOU (ITS FIRST QUESTION), OR SEE THE [README](README.md#install) FOR THE STEPS BY HAND.**
 
 Nodes marked ★ are the ones the video talks through.
 

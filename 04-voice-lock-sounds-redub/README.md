@@ -1,5 +1,7 @@
 # Voices in ComfyUI with MiniMax H3: lock a line, add the sounds, change the words
 
+![Voices on MiniMax H3 thumbnail](thumbnail.jpg)
+
 Four ways to work with voices in MiniMax H3, made locally on an **RTX 3080 10 GB**. In the video every graph is built
 from an empty canvas; these are the same workflows, and each one was run on the GPU from a fresh ComfyUI start before
 publishing.
@@ -32,25 +34,57 @@ publishing.
 
 ## Install
 
+> **THIS TUTORIAL INSTALLS NEW CUSTOM NODES AND NEW PYTHON PACKAGES. SO NOTHING CAN BREAK IN THE COMFYUI YOU USE
+> EVERY DAY, INSTALL IT INTO A NEW, SEPARATE COMFYUI WITH ITS OWN VENV. `install.bat` OFFERS TO MAKE THAT COPY FOR YOU
+> (ANSWER Y TO ITS FIRST QUESTION), OR MAKE ONE BY HAND WITH THE STEPS BELOW.**
+
+### A separate ComfyUI for this tutorial, by hand
+
+`install.bat` can make it for you (next section). By hand: a new ComfyUI in its own folder, with its own Python environment (venv). Your other ComfyUI installs are not touched.
+You need [Python 3.12](https://www.python.org/downloads/) and [Git](https://git-scm.com/download/win). In a Command
+Prompt, in the folder where you want it:
+
+```bat
+git clone --branch v0.45.6 --depth 1 https://github.com/Comfy-Org/ComfyUI ComfyUI-voice
+cd ComfyUI-voice
+py -3.12 -m venv venv
+venv\Scripts\python -m pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu130
+venv\Scripts\python -m pip install -r requirements.txt
+```
+
+That is the ComfyUI version and PyTorch build these workflows were made with (CUDA 13.0 needs a recent NVIDIA driver).
+Then run `install.bat` (below) and give it the `ComfyUI-voice` folder; it finds the `venv` by itself. If you already
+have the models in another ComfyUI, copy them into the same folders under `ComfyUI-voice\models` first and the
+installer skips them. Start this ComfyUI with:
+
+```bat
+venv\Scripts\python main.py --reserve-vram 0.9 --enable-dynamic-vram --async-offload 2
+```
+
 ### One click
 
-> **THE INSTALLER CAN INSTALL PYTHON PACKAGES, BUT IT NEVER CHANGES YOUR PYTHON ENVIRONMENT. IT ASKS FIRST (A SEPARATE
-> Y/N), PUTS THE MISSING PACKAGES IN THEIR OWN FOLDER (`h3_voice_python_packages`, NEXT TO YOUR COMFYUI FOLDER) AND
-> NEVER CHANGES, UPGRADES OR REMOVES ANYTHING ALREADY INSTALLED. TO UNDO IT, DELETE THAT FOLDER AND THE FILE
-> `h3_voice_python_packages.pth` IN COMFYUI'S `site-packages`.**
+Double-click **`install.bat`**. It asks for your ComfyUI folder (drag it into the window), then:
 
-Double-click **`install.bat`**. It asks for your ComfyUI folder (drag it into the window), lists everything it will
-install with the download size and your free space, and asks **Y/N** before it downloads anything. Then it:
+- **First question: "Make the separate copy and install the tutorial into it? [Y/N]"** (recommended: Y). It copies
+  ComfyUI's program files, not your models, custom nodes, inputs, outputs or settings, to a new folder next to it
+  (`ComfyUI-h3voice`), makes a new `venv` there with the same Python version, installs the same PyTorch build you
+  already have (about 3 GB of downloads) and ComfyUI's own requirements, and writes `run_comfyui_h3voice.bat` to start
+  it on port 8189. The copy reads its models from your existing `models` folder, so nothing large is copied, and
+  everything below goes into the copy: **the ComfyUI you have is not changed at all.** Run the installer again later
+  and it finds the copy. (Not offered for the ComfyUI desktop app or a portable build without a full Python; use the
+  steps by hand.)
+- It lists everything it will install with the download size and your free space, and asks **Y/N** before it
+  downloads anything. Then it:
 
 1. downloads the 6 custom node packs below from GitHub, at the exact versions the tutorial was made with, and copies
    the 2 packs from this folder into `ComfyUI/custom_nodes` (a pack you already have is left as it is);
 2. checks which Python packages the node packs need that ComfyUI's Python does not have yet. If any are missing, it
-   lists them and asks a **second Y/N**. On Y it installs only those into their own folder, `h3_voice_python_packages`
+   lists them and asks **another Y/N**. In the separate copy they go into its own venv. Without the copy, on Y it
+   installs only those, into their own folder `h3_voice_python_packages`
    next to your ComfyUI folder, and adds one small file, `h3_voice_python_packages.pth`, to ComfyUI's `site-packages`
-   so ComfyUI can find them. That folder sits **last** on Python's search path and every package you already have is
-   pinned to its current version while resolving, so nothing you have is replaced, upgraded or removed. (A separate
-   venv would not work: ComfyUI only imports from the Python it runs with.) It finds ComfyUI's Python in portable
-   `python_embeded`, a `venv`/`.venv`, or the `python.exe` you point it to, and uses its pip, or `uv` if it has none;
+   so ComfyUI finds them. Packages already installed are kept at their versions and never replaced. To undo it, delete
+   that folder and that file. It finds ComfyUI's Python in a `venv`/`.venv`, portable `python_embeded`, or the
+   `python.exe` you point it to, and uses its pip, or `uv` if it has none;
 3. downloads the 9 model files into the right `ComfyUI/models` folders (a file that is already there with the right size
    is skipped; a stopped download resumes when you run it again);
 4. copies `inputs/` into `ComfyUI/input` and the 5 workflows into the Workflows panel (folder `voice-lock-sounds-redub`).
@@ -76,8 +110,8 @@ MiniMax H3 and SAM 3.1 nodes these workflows use. Everything it does is written 
 Then the Python packages in the `requirements.txt` of `ComfyUI-H3-FaceRefine`, `ComfyUI-MelBandRoFormer` and
 `ComfyUI-VideoHelperSuite` (ultralytics, insightface, scipy, scenedetect, einops, rotary_embedding_torch, opencv-python,
 imageio-ffmpeg) must be importable by ComfyUI's Python. Installing them with `python -m pip install -r requirements.txt`
-changes ComfyUI's environment (it can upgrade packages such as numpy); the installer above avoids that. The other packs
-need nothing extra.
+changes that ComfyUI's environment (it can upgrade packages such as numpy): use the separate ComfyUI above. The other
+packs need nothing extra.
 
 **Models** (9 files, 43.6 GB):
 
