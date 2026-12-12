@@ -20,6 +20,7 @@ publishing.
 | [`api/`](api/) | The same graphs in API format (for scripts / the `/prompt` endpoint) |
 | [`ComfyUI-H3-Voice-Tools/`](ComfyUI-H3-Voice-Tools/) | Custom nodes made for this tutorial; copy the folder into `ComfyUI/custom_nodes` |
 | [`ComfyUI-H3-NativeAudioLock/`](ComfyUI-H3-NativeAudioLock/) | The whole-track voice lock used by lesson 1, part 2; copy it into `ComfyUI/custom_nodes` |
+| [`examples/`](examples/) | What each workflow gives, straight out of ComfyUI (1632×928, no upscale): fresh runs of these exact files, only the random seed differs, so your result will differ in detail but not in kind |
 | [`inputs/`](inputs/) | Every file the workflows load; copy them into `ComfyUI/input`. All made by us: pictures with an image model, voices with text-to-speech, the lesson 3 and 4 clips with MiniMax H3 |
 
 ## Setup used
