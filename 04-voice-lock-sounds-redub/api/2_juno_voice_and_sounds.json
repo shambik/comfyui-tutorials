@@ -1,0 +1,647 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Load Singularity (int8)"
+    }
+  },
+  "2": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "h3-realism-people-t2v-i2v-r2v.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "Realism people LoRA"
+    }
+  },
+  "3": {
+    "class_type": "MiniMaxH3TurboLoRA",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "lora_name": "minimax_h3_turbo_v4_step600_ema.safetensors",
+      "strength": 1.0,
+      "low_vram": true
+    },
+    "_meta": {
+      "title": "Turbo v4 LoRA"
+    }
+  },
+  "4": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    },
+    "_meta": {
+      "title": "int8 attention"
+    }
+  },
+  "5": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "H3 text encoder"
+    }
+  },
+  "6": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    },
+    "_meta": {
+      "title": "Video VAE"
+    }
+  },
+  "7": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "_meta": {
+      "title": "Audio VAE"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "juno_outpost_sheet.png"
+    },
+    "_meta": {
+      "title": "Juno sheet (Picture 1)"
+    }
+  },
+  "12": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "outpost_wheel_frame.png"
+    }
+  },
+  "17": {
+    "class_type": "H3ReferenceCrop",
+    "inputs": {
+      "image": [
+        "12",
+        0
+      ],
+      "role": "place",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1.0,
+      "height": 1.0
+    },
+    "_meta": {
+      "title": "Picture 2 · place"
+    }
+  },
+  "20": {
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "inputs": {
+      "clip": [
+        "5",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ],
+      "audio_vae": [
+        "7",
+        0
+      ],
+      "prompt": "r34l1sm\n\nsubject_definitions:\n<Subject 1> is Juno from <Picture 1>, preserving her facial identity: the silver buzz cut, grey eyes, light freckles, small earrings and chin scar, and the worn rust-red and grey canvas work suit, neck seal and scuffed boots. <Picture 1> is only for her face and clothes: she is always at the outpost from <Picture 2>, never against a plain or studio background.\n<Subject 2> is Bolt, the basketball-sized white-and-orange repair drone beside the rover in <Picture 2>. It has a scuffed shell, one glass lens and small ducted fans.\n<Picture 2> supplies the red-rock outpost, rover, wheel hub, straight steel breaker bar and warm low sunrise light.\n\nsummary:\n[reference generation] A five-second live-action scene in one continuous closer shot. Juno steadies a breaker bar at the rover hub and speaks to Bolt beside the wheel, then leans just enough to loosen the nut.\n\nretention_analysis:\n<Subject 1>: fully_preserved - Juno's facial identity, hair, body and work suit.\n<Subject 2>: fully_preserved - Bolt's size, single lens and dusty white-and-orange shell.\n<Picture 1>: fully_preserved - facial identity, natural skin texture, build, clothes and boots.\n<Picture 2>: partially_preserved - outpost, rover, wheel, breaker bar, drone and light used as setting and prop references.\n\ndetailed_description:\n[Shot 1] From 00:00.00, one continuous 50mm medium three-quarter view, waist-high, from the front-left of Juno, framed from her knees up so her face, both gloves, the bar and the hub stay in frame the whole time. She is crouched on the left with her face in the upper left of the frame, both gloves on the same straight steel bar in the lower center, its socket already seated on a single hub nut, and the wheel hub on the right. Bolt hovers on the right just above the wheel at her eye height. Her right boot is planted. This is a film scene with an unseen camera: Juno never looks into the lens. The camera stays at the same distance and drifts a few inches to the left. Juno takes up the slack in the bar and turns her head to Bolt on the right, her face in a clear three-quarter view toward the right of the frame. At 00:00.90, <Subject 1> (S1) says quietly, <d>[English] Easy! One more turn and she's rolling again.</d> She speaks to Bolt, her eyes on the drone and never on the camera, and her lips, jaw and cheeks move clearly with every word; keep her mouth fully visible and the socket seated while she speaks. As the line ends around 00:04.20, she brings her eyes down to the hub. From 00:04.40 she leans her shoulders into the bar. It rotates a few degrees around the same nut, releases with a small give, and stops. Her boot and both hands stay planted, and she lets out a short breath with a brief, relieved half-smile.\n\nKeep the sunrise direction and shadow pattern steady. Show the texture of dusty canvas, matte gloves and worn steel. Keep the wheel hub and bar readable while a distant technician crosses the far lane softly out of focus.\n\noverall_soundscape:\nJuno's placed recording is the foreground performance. A soft outpost ambience carries from the opening to the end, with a gentle breeze, distant work-yard movement and Bolt's low fan whir. The bar makes one small steel click when the nut gives.\n\nnon_diegetic_music:\nN/A",
+      "width": 1632,
+      "height": 928,
+      "length": 124,
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+        "10",
+        0
+      ],
+      "ref_images.ref_image_1": [
+        "17",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Reference to video"
+    }
+  },
+  "21": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "juno_line.wav"
+    },
+    "_meta": {
+      "title": "Juno line"
+    }
+  },
+  "22": {
+    "class_type": "H3PlaceVoice",
+    "inputs": {
+      "voice": [
+        "21",
+        0
+      ],
+      "start_seconds": 0.9,
+      "clip_seconds": 4.67,
+      "tail_pad_seconds": 0.5
+    },
+    "_meta": {
+      "title": "Place Juno's line"
+    }
+  },
+  "23": {
+    "class_type": "MiniMaxH3TimedAudioBedLockT8",
+    "inputs": {
+      "av_latent": [
+        "20",
+        1
+      ],
+      "background_audio": [
+        "22",
+        0
+      ],
+      "audio_vae": [
+        "7",
+        0
+      ],
+      "tail_lock_start_seconds": 0.0,
+      "head_denoise_strength": 1.0,
+      "tail_denoise_strength": 0.0,
+      "transition_seconds": 0.0,
+      "audio_latent_fit_policy": "fit_reported"
+    },
+    "_meta": {
+      "title": "Lock the voice"
+    }
+  },
+  "60": {
+    "class_type": "MiniMaxH3DualClockSamplerT8",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "av_latent": [
+        "23",
+        0
+      ],
+      "steps": 8,
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "sampler_name": "dual_clock_euler",
+      "scheduler": "beta"
+    },
+    "_meta": {
+      "title": "T8 Dual-Clock sampler"
+    }
+  },
+  "30": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 0
+    },
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "32": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "60",
+        0
+      ],
+      "conditioning": [
+        "20",
+        0
+      ]
+    }
+  },
+  "33": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "30",
+        0
+      ],
+      "guider": [
+        "32",
+        0
+      ],
+      "sampler": [
+        "60",
+        1
+      ],
+      "sigmas": [
+        "60",
+        2
+      ],
+      "latent_image": [
+        "23",
+        0
+      ]
+    }
+  },
+  "34": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "33",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 16
+    },
+    "_meta": {
+      "title": "Decode video"
+    }
+  },
+  "40": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "34",
+        0
+      ],
+      "audio": [
+        "138",
+        0
+      ],
+      "fps": 24.0
+    }
+  },
+  "41": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "40",
+        0
+      ],
+      "filename_prefix": "voice_tutorial/2_juno_voice_and_sounds",
+      "format": "mp4",
+      "codec": "auto"
+    }
+  },
+  "120": {
+    "class_type": "MiniMaxH3ImageToVideo",
+    "inputs": {
+      "clip": [
+        "5",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ],
+      "prompt": "r34l1sm\n\nintegrated_multimodal_description:\nFollow the supplied one-shot picture at a working Mars outpost at sunrise. Juno is crouched at the rover hub with a straight steel breaker bar. A technician crosses the distant lane and a small drone hovers near the wheel. The camera holds one closer angle on Juno's performance as she leans into the bar and the nut gives. Generate environmental and practical sound for the visible action. Juno's original dialogue comes from its own recording.\n\noverall_soundscape:\nFrom the first frame to the last, keep a soft, textured outdoor bed of dry breeze and distant crew activity with quiet bootsteps and fabric, with the crew activity well back in the scene. The drone adds a distinct low, steady fan whir at its position. Let the outpost bed and fan carry smoothly across Juno's entire speaking interval, at the same level through the pauses and words. Give the bar one restrained metal click when the visible nut moves and keep the ambience going through the reaction.\n\nnon_diegetic_music:\nN/A",
+      "width": 1632,
+      "height": 928,
+      "length": 124
+    },
+    "_meta": {
+      "title": "Sound prompt (empty video + sound latent)"
+    }
+  },
+  "121": {
+    "class_type": "H3LockPicture",
+    "inputs": {
+      "images": [
+        "34",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ],
+      "av_latent": [
+        "120",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Lock the picture"
+    }
+  },
+  "160": {
+    "class_type": "MiniMaxH3DualClockSamplerT8",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "av_latent": [
+        "121",
+        0
+      ],
+      "steps": 8,
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "sampler_name": "dual_clock_euler",
+      "scheduler": "beta"
+    },
+    "_meta": {
+      "title": "Sound sampler settings"
+    }
+  },
+  "130": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 170302054753551
+    },
+    "_meta": {
+      "title": "Sound seed"
+    }
+  },
+  "132": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "160",
+        0
+      ],
+      "conditioning": [
+        "120",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Sound guider"
+    }
+  },
+  "133": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "130",
+        0
+      ],
+      "guider": [
+        "132",
+        0
+      ],
+      "sampler": [
+        "160",
+        1
+      ],
+      "sigmas": [
+        "160",
+        2
+      ],
+      "latent_image": [
+        "121",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Generate the sound"
+    }
+  },
+  "135": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "133",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Decode the sound"
+    }
+  },
+  "136": {
+    "class_type": "MelBandRoFormerModelLoader",
+    "inputs": {
+      "model_name": "MelBandRoformer_fp16.safetensors"
+    }
+  },
+  "137": {
+    "class_type": "MelBandRoFormerSampler",
+    "inputs": {
+      "model": [
+        "136",
+        0
+      ],
+      "audio": [
+        "135",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Split H3's voice from its sounds"
+    }
+  },
+  "138": {
+    "class_type": "H3VoiceMix",
+    "inputs": {
+      "background": [
+        "a78",
+        0
+      ],
+      "voice": [
+        "22",
+        0
+      ],
+      "voice_gain_db": 0.0,
+      "background_gain_db": 8.0
+    },
+    "_meta": {
+      "title": "Juno's line + H3 sounds"
+    }
+  },
+  "176": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "137",
+        1
+      ],
+      "filename_prefix": "voice_tutorial/2_juno_voice_and_sounds_effects"
+    },
+    "_meta": {
+      "title": "Save the effects (to listen)"
+    }
+  },
+  "a70": {
+    "class_type": "MiniMaxH3ImageToVideo",
+    "_meta": {
+      "title": "Outpost ambience (sound only)"
+    },
+    "inputs": {
+      "clip": [
+        "5",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ],
+      "prompt": "r34l1sm\n\nintegrated_multimodal_description:\nA wide stationary view across an empty working outpost yard on Mars at sunrise: red rock and dust, a parked rover, stacked crates and equipment racks, loose straps and a cable lifting a little in the thin wind. No people are close to the camera and nobody speaks. The camera stays fixed at the same spot for the entire shot.\n\noverall_soundscape:\nOnly the location ambience of the outpost, like a recording made with a stationary stereo microphone in the open yard. A steady dry breeze moves across the regolith with soft gusts and fine grit ticking on metal, a loose strap flutters now and then, a low even hum of outpost machinery sits far back, and faint distant work-yard knocks and clanks come from across the yard. The bed is continuous and even from the first frame to the last, with no voices, no speech and no foreground event.\n\nnon_diegetic_music:\nN/A\n",
+      "width": 864,
+      "height": 480,
+      "length": 124
+    }
+  },
+  "a71": {
+    "class_type": "MiniMaxH3DualClockSamplerT8",
+    "_meta": {
+      "title": "Ambience sampler settings"
+    },
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "av_latent": [
+        "a70",
+        1
+      ],
+      "steps": 8,
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "sampler_name": "dual_clock_euler",
+      "scheduler": "beta"
+    }
+  },
+  "a72": {
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Ambience seed"
+    },
+    "inputs": {
+      "noise_seed": 63514318744071
+    }
+  },
+  "a73": {
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Ambience guider"
+    },
+    "inputs": {
+      "model": [
+        "a71",
+        0
+      ],
+      "conditioning": [
+        "a70",
+        0
+      ]
+    }
+  },
+  "a74": {
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Generate the outpost ambience"
+    },
+    "inputs": {
+      "noise": [
+        "a72",
+        0
+      ],
+      "guider": [
+        "a73",
+        0
+      ],
+      "sampler": [
+        "a71",
+        1
+      ],
+      "sigmas": [
+        "a71",
+        2
+      ],
+      "latent_image": [
+        "a70",
+        1
+      ]
+    }
+  },
+  "a75": {
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "Decode the ambience"
+    },
+    "inputs": {
+      "samples": [
+        "a74",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ]
+    }
+  },
+  "a77": {
+    "class_type": "AudioAdjustVolume",
+    "_meta": {
+      "title": "Ambience level 0 dB"
+    },
+    "inputs": {
+      "audio": [
+        "a75",
+        0
+      ],
+      "volume": 0
+    }
+  },
+  "a76": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "a75",
+        0
+      ],
+      "filename_prefix": "voice_tutorial/2_juno_voice_and_sounds_ambience"
+    },
+    "_meta": {
+      "title": "Save the ambience (to listen)"
+    }
+  },
+  "a78": {
+    "class_type": "AudioMerge",
+    "inputs": {
+      "audio1": [
+        "137",
+        1
+      ],
+      "audio2": [
+        "a77",
+        0
+      ],
+      "merge_method": "add"
+    },
+    "_meta": {
+      "title": "Effects + outpost ambience"
+    }
+  }
+}
