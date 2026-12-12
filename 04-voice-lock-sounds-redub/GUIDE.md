@@ -3,9 +3,15 @@
 The video explains the key nodes of each workflow. This guide explains **every** node, in the order the video
 builds it, with its exact settings and wires. The workflows are in `workflows/` (drag one onto the ComfyUI canvas)
 and `api/` (the same graphs in API format). Inputs are in `inputs/`. To set everything up, run `install.bat`:
-it installs the node packs, their Python packages, the models and the inputs after you answer Y; the
+it installs the node packs, the models and the inputs after you answer Y (Python packages: see below); the
 [README](README.md#install) lists every node pack and model with its download link if you prefer to do it by hand.
 Times are fresh runs (nothing cached) on an RTX 3080 with 10 GB.
+
+> **ABOUT PYTHON PACKAGES: `install.bat` CAN INSTALL THE PYTHON PACKAGES THREE OF THE NODE PACKS NEED, BUT ONLY
+> AFTER A SEPARATE Y/N QUESTION THAT LISTS THEM. THEY GO INTO THEIR OWN FOLDER (`h3_voice_python_packages`, NEXT
+> TO YOUR COMFYUI FOLDER). NOTHING ALREADY INSTALLED IN COMFYUI'S PYTHON IS CHANGED, UPGRADED OR REMOVED, SO IT
+> WON'T BREAK YOUR ENVIRONMENT. TO UNDO IT, DELETE THAT FOLDER AND `h3_voice_python_packages.pth` IN COMFYUI'S
+> `site-packages`.**
 
 Nodes marked ★ are the ones the video talks through.
 

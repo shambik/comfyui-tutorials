@@ -1,6 +1,8 @@
 # Installs everything the 04 voice workflows need into an existing ComfyUI: 6 custom node packs (at the versions
-# the tutorial was made with), the 2 node packs in this folder, their Python packages, 9 model files (~43.6 GB)
-# and the input files. Run it with install.bat (double-click). Nothing is downloaded before you answer Y.
+# the tutorial was made with), the 2 node packs in this folder, 9 model files (~43.6 GB) and the input files.
+# Run it with install.bat (double-click). Nothing is downloaded before you answer Y.
+# Missing Python packages get their own Y/N question and go into a separate folder (h3_voice_python_packages,
+# next to ComfyUI): nothing already installed in ComfyUI's Python is changed, upgraded or removed.
 #
 #   install.bat                         asks for your ComfyUI folder
 #   install.bat "D:\ComfyUI"            uses that folder
@@ -35,6 +37,12 @@ $Nodes = @(
     @{ Name = "MaskVidExperiments";          Repo = "drozbay/MaskVidExperiments";            Commit = "c32ed8c17e6fe892a174ebf25fe98b1317de97fb"; For = "Mask Cleanup, Mask To Latent Space (lessons 3, 4)" }
 )
 $LocalNodes = @("ComfyUI-H3-Voice-Tools", "ComfyUI-H3-NativeAudioLock")
+# Python packages the node packs need (their requirements.txt), and the module each one is imported as.
+$ReqPacks = @("ComfyUI-H3-FaceRefine", "ComfyUI-MelBandRoFormer", "ComfyUI-VideoHelperSuite")
+$ImportOf = @{ "ultralytics" = "ultralytics"; "scipy" = "scipy"; "insightface" = "insightface"; "scenedetect" = "scenedetect";
+               "rotary_embedding_torch" = "rotary_embedding_torch"; "einops" = "einops"; "opencv-python" = "cv2"; "imageio-ffmpeg" = "imageio_ffmpeg" }
+$PkgDirName = "h3_voice_python_packages"
+$PthName = "h3_voice_python_packages.pth"
 $HF = "https://huggingface.co"
 $Models = @(
     @{ File = "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors"; Dir = "diffusion_models"; Size = 20967647456; Url = "$HF/WarmBloodAban/Minimax-h3_Singularity/resolve/main/Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors" },
@@ -123,8 +131,8 @@ foreach ($n in $Nodes) {
 }
 Say "  Custom node packs from this folder (copied, replacing older copies):"
 foreach ($n in $LocalNodes) { Say "    $n" }
-Say "  Python packages from the packs' requirements.txt (ultralytics, insightface, scipy, scenedetect,"
-Say "    opencv-python, imageio-ffmpeg, einops, rotary_embedding_torch), into ComfyUI's own Python"
+Say "  Python packages: checked after the node packs. If any are missing you get a separate Y/N question first;"
+Say "    they go into their own folder ($PkgDirName) and NOTHING ALREADY INSTALLED IS CHANGED"
 Say "  Models from Hugging Face:"
 foreach ($m in $Models) {
     $state = if ($haveModels -contains $m) { "already there" } else { "download" }
@@ -132,14 +140,14 @@ foreach ($m in $Models) {
 }
 Say "  The input files (pictures, voices, clips) into ComfyUI\input, and the 5 workflows into your workflow list"
 Write-Host ""
-Say ("Download size: {0:N1} GB of models (+ ~50 MB of nodes and the Python packages)." -f ($needBytes / 1e9)) Cyan
+Say ("Download size: {0:N1} GB of models (+ ~50 MB of node packs)." -f ($needBytes / 1e9)) Cyan
 if ($freeBytes -ne $null) {
     Say ("Free space on {0}: {1:N1} GB" -f $drive.Root, ($freeBytes / 1e9))
     if ($freeBytes -lt $needBytes + 2e9) { Say "Not enough free space for the models." Red; if (-not $Yes) { Fail "free up space and run the installer again" } }
 }
 Write-Host ""
 if (-not $Yes) {
-    $a = Ask "Download and install everything listed above? [Y/N] "
+    $a = Ask "Download and install the node packs, models and inputs listed above? [Y/N] "
     if ($a -notmatch '^(y|yes)$') { Say "Nothing was downloaded or changed." Yellow; exit 0 }
 }
 "answer: yes" | Out-File $Log -Append -Encoding utf8
@@ -173,38 +181,97 @@ foreach ($n in $LocalNodes) {
 }
 
 # ---------------------------------------------------------------- 2. Python packages
+# ComfyUI can only import packages from the Python it runs with, so a separate venv would not be seen by it. Instead the
+# missing packages go into their own folder next to ComfyUI, and one small .pth file in ComfyUI's site-packages adds that
+# folder at the END of the search path: whatever is already installed is found first and is never replaced, upgraded or
+# removed. The versions of everything already installed are pinned while resolving, so only missing packages are added.
+# To undo it: delete the folder and the .pth file (both are printed below and written to install.log).
 Write-Host ""
 Say "[2/4] Python packages" Cyan
-if ($Py -eq "skip") {
-    Say "  Skipped. Install them yourself into ComfyUI's Python: pip install -r requirements.txt in each node folder." Yellow
-} else {
-    $dry = @(); if ($env:H3_INSTALL_PIP_DRY_RUN -eq "1") { $dry = @("--dry-run"); Say "  (dry run: H3_INSTALL_PIP_DRY_RUN=1)" Yellow }
-    $ErrorActionPreference = "Continue"   # pip and uv write notices to stderr; PowerShell 5.1 would stop on them
-    function Run-Native([string]$exe, [string[]]$argv) {
-        & $exe @argv 2>&1 | ForEach-Object { $line = "    $_"; $line | Out-File $Log -Append -Encoding utf8; $line } |
-            Where-Object { $_ -match "Successfully|ERROR|error:|Would install|already satisfied" } | Select-Object -Last 3 | Write-Host
-        return $LASTEXITCODE
-    }
-    # ComfyUI's portable build ships pip; venvs made by uv (the ComfyUI desktop app) may not.
-    $installer = $null
-    & $Py -s -m pip --version *> $null
-    if ($LASTEXITCODE -eq 0) { $installer = "pip" }
-    if (-not $installer) {
-        Say "  No pip in this Python; adding it with ensurepip"
-        if ((Run-Native $Py @("-m", "ensurepip", "--upgrade")) -eq 0) { $installer = "pip" }
-    }
-    if (-not $installer -and (Get-Command uv -ErrorAction SilentlyContinue)) { $installer = "uv"; Say "  Using uv pip" }
+$ErrorActionPreference = "Continue"   # pip and uv write notices to stderr; PowerShell 5.1 would stop on them
+function Run-Native([string]$exe, [string[]]$argv) {
+    $script:NativeOut = @(& $exe @argv 2>&1 | ForEach-Object { "$_" })
+    $script:NativeOut | ForEach-Object { "    $_" } | Out-File $Log -Append -Encoding utf8
+    return $LASTEXITCODE
+}
+$tool = $null
+if ($Py -ne "skip") {
+    if ((Run-Native $Py @("-s", "-m", "pip", "--version")) -eq 0) { $tool = "pip" }
+    elseif (Get-Command uv -ErrorAction SilentlyContinue) { $tool = "uv" }
+}
+if (-not $tool) {
     $ErrorActionPreference = "Stop"
-    if (-not $installer) { Fail "this Python has no pip and ensurepip failed; install pip or uv, then run the installer again" }
-    foreach ($n in @("ComfyUI-H3-FaceRefine", "ComfyUI-MelBandRoFormer", "ComfyUI-VideoHelperSuite")) {
-        $req = Join-Path $Comfy "custom_nodes\$n\requirements.txt"
-        if (-not (Test-Path $req)) { continue }
-        Say "  $n"
+    if ($Py -eq "skip") { Say "  Skipped: no Python given." Yellow }
+    else { Say "  Skipped: ComfyUI's Python has no pip and uv is not installed (ComfyUI desktop app? Use its Manager)." Yellow }
+    Say "  The packs FaceRefine, MelBandRoFormer and VideoHelperSuite need the packages in their requirements.txt." Yellow
+} else {
+    $PkgDir = Join-Path (Split-Path $Comfy -Parent) $PkgDirName
+    $req = Join-Path $tmp "requirements.txt"; $con = Join-Path $tmp "constraints.txt"
+    ($ReqPacks | ForEach-Object { $f = Join-Path $Comfy "custom_nodes\$_\requirements.txt"; if (Test-Path $f) { Get-Content $f } }) |
+        Where-Object { $_.Trim() -and -not $_.Trim().StartsWith("#") } | Set-Content $req -Encoding ascii
+    # Pin every package that is already installed to its current version.
+    if ($tool -eq "pip") { $code = Run-Native $Py @("-s", "-m", "pip", "list", "--format=freeze", "--disable-pip-version-check") }
+    else { $code = Run-Native "uv" @("pip", "freeze", "--python", $Py) }
+    if ($code -ne 0) { $ErrorActionPreference = "Stop"; Fail "could not list ComfyUI's Python packages (see $Log)" }
+    [IO.File]::WriteAllLines($con, [string[]]@($NativeOut | Where-Object { $_ -match '^[A-Za-z0-9_.\-]+==\S+$' }))
+    # Work out what is missing, without installing anything.
+    $missing = @()
+    if ($tool -eq "pip") {
+        $report = Join-Path $tmp "report.json"
+        $code = Run-Native $Py @("-s", "-m", "pip", "install", "--dry-run", "--quiet", "--disable-pip-version-check", "--report", $report, "-c", $con, "-r", $req)
+        if ($code -eq 0 -and (Test-Path $report)) {
+            $missing = @((Get-Content $report -Raw | ConvertFrom-Json).install | ForEach-Object { "$($_.metadata.name)==$($_.metadata.version)" })
+        }
+    } else {
+        $code = Run-Native "uv" @("pip", "install", "--python", $Py, "--dry-run", "-c", $con, "-r", $req)
+        $missing = @($NativeOut | Where-Object { $_ -match '^\s*\+\s+(\S+==\S+)' } | ForEach-Object { $Matches[1] })
+    }
+    $ErrorActionPreference = "Stop"
+    if ($code -ne 0) {
+        Say "  Could not work out which packages are missing (often: a package these node packs need does not fit a" Red
+        Say "  version already in ComfyUI's Python). Nothing was installed and nothing was changed. Details: $Log" Red
+    } elseif ($missing.Count -eq 0) {
+        Say "  Every package the node packs need is already installed. Nothing to do."
+    } else {
+        Write-Host ""
+        Say "  These $($missing.Count) Python packages are missing:" Cyan
+        Say ("    " + ($missing -join ", "))
+        Say "  THEY GO INTO THEIR OWN FOLDER: $PkgDir"
+        Say "  NOTHING ALREADY INSTALLED IN COMFYUI'S PYTHON IS CHANGED, UPGRADED OR REMOVED."
+        Say "  ComfyUI finds the folder through one small file: $PthName in its site-packages."
+        Say "  To undo it later, delete that folder and that file."
+        $ok = $true
+        if (-not $Yes) { $ok = (Ask "  Download and install these Python packages? [Y/N] ") -match '^(y|yes)$' }
+        if (-not $ok) {
+            Say "  Python packages skipped. FaceRefine, MelBandRoFormer and VideoHelperSuite may not load until they are installed." Yellow
+        } else {
+            "python packages: yes" | Out-File $Log -Append -Encoding utf8
+            New-Item -ItemType Directory -Force $PkgDir | Out-Null
+            $ErrorActionPreference = "Continue"
+            if ($tool -eq "pip") { $code = Run-Native $Py (@("-s", "-m", "pip", "install", "--no-deps", "--upgrade", "--disable-pip-version-check", "--no-warn-script-location", "--target", $PkgDir) + $missing) }
+            else { $code = Run-Native "uv" (@("pip", "install", "--python", $Py, "--no-deps", "--target", $PkgDir) + $missing) }
+            $ErrorActionPreference = "Stop"
+            if ($code -ne 0) { Fail "could not install the Python packages into $PkgDir (see $Log); ComfyUI's Python was not changed" }
+            $ErrorActionPreference = "Continue"
+            $null = Run-Native $Py @("-s", "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+            $ErrorActionPreference = "Stop"
+            $site = ($NativeOut | Select-Object -Last 1).Trim()
+            if (-not (Test-Path -LiteralPath $site)) { Fail "could not find ComfyUI's site-packages folder ($site)" }
+            [IO.File]::WriteAllText((Join-Path $site $PthName), $PkgDir + "`r`n", (New-Object Text.UTF8Encoding($false)))
+            Say "  Installed into $PkgDir"
+            Say "  Added $(Join-Path $site $PthName)"
+        }
+    }
+    # Check that every module the node packs import loads in ComfyUI's Python.
+    $mods = @(Get-Content $req | ForEach-Object { ($_ -split '[<>=!~\[; ]')[0].Trim() } | Where-Object { $ImportOf[$_] } | ForEach-Object { $ImportOf[$_] })
+    if ($mods.Count) {
+        $probe = "import importlib`nbad = []`nfor m in '$($mods -join " ")'.split():`n    try: importlib.import_module(m)`n    except Exception as e: bad.append(m + ' (' + type(e).__name__ + ': ' + str(e)[:80] + ')')`nprint('IMPORT-FAIL ' + '; '.join(bad) if bad else 'IMPORT-OK')"
         $ErrorActionPreference = "Continue"
-        if ($installer -eq "pip") { $code = Run-Native $Py (@("-s", "-m", "pip", "install") + $dry + @("-r", $req)) }
-        else { $code = Run-Native "uv" (@("pip", "install", "--python", $Py) + $dry + @("-r", $req)) }
+        $null = Run-Native $Py @("-s", "-c", $probe)
         $ErrorActionPreference = "Stop"
-        if ($code -ne 0) { Fail "could not install the packages in $req (see $Log)" }
+        $res = ($NativeOut | Where-Object { $_ -match '^IMPORT-' } | Select-Object -Last 1)
+        if ($res -eq "IMPORT-OK") { Say "  Import check: $($mods -join ', ') all load." Green }
+        else { Say "  Import check: $res" Yellow }
     }
 }
 
