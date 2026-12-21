@@ -1,5 +1,11 @@
 # Character swap in ComfyUI: Viggle Remake and akatz Character Swap V1.5
 
+> ▶ **Video tutorial for this folder:** [ComfyUI Character Swap Tutorial: Viggle Remake, akatz V1.5, Long Clips & New Backgrounds](https://youtu.be/kO0g-Rd2Wdo) (24:42).
+> It builds every workflow step by step, including the 25-second long clip (`06_long_clip_25s`).
+>
+> ▶ **Short overview first:** [Swap Anyone Locally Using AI (ComfyUI on 10GB VRAM)](https://youtu.be/9ouAOTWdbwM) (5:54). It compares
+> the two methods and shows their limits; it doesn't build the workflows.
+
 Everything you need to follow the video tutorial: the **Viggle Remake Long** node pack, Viggle's own nodes, one
 ComfyUI workflow per lesson (Viggle and akatz), the source clips, and download links to every model file. Everything was tested on an **RTX 3080 10 GB** with 64 GB
 of system RAM.

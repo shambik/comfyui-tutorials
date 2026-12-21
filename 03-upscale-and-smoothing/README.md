@@ -1,5 +1,8 @@
 # Upscale and smoothing: Real-ESRGAN, RTX VSR, H3 re-detail, RIFE, FILM, FSR 3
 
+> ▶ **Video:** [Video Upscaling & Frame Interpolation Tested | 29 Full Cuts](https://youtu.be/oXzkA0g30U0) (13:53): Lanczos, Real-ESRGAN,
+> RIFE and FILM compared on full clips.
+
 The upscale and frame-interpolation steps behind our videos, made locally on an **RTX 3080 10 GB**. These are the
 exact graphs our ComfyUI app runs for these jobs (built from its own code), each with a **Read me** note listing its
 models, download links, settings and measured times.

@@ -1,6 +1,9 @@
 # Book trailer: realistic people with Singularity (MiniMax H3)
 
-![A Slightly Better World by Gregor Simson, book trailer thumbnail](thumbnail.jpg)
+[![A Slightly Better World by Gregor Simson, book trailer thumbnail](thumbnail.jpg)](https://youtu.be/JyHE4LXol2A)
+
+> ▶ **Watch the official trailer:** [A Slightly Better World | Cinematic Sci-Fi Book Trailer (by Gregor Simson)](https://youtu.be/JyHE4LXol2A) (1:54).
+> This is the finished trailer, not a guide.
 
 The workflows behind the reference shots of our trailer for *A Slightly Better World* by Gregor Simson, made locally on
 an **RTX 3080 10 GB**. You give them character sheets and a prompt, and they make realistic shots of those people, with

@@ -1,6 +1,8 @@
 # Voices in ComfyUI with MiniMax H3: lock a line, add the sounds, change the words
 
-![Voices on MiniMax H3 thumbnail](thumbnail.jpg)
+[![Voices on MiniMax H3 thumbnail](thumbnail.jpg)](https://youtu.be/tLFT8EVA9iU)
+
+> ▶ **Video tutorial:** [Voices on MiniMax H3 in ComfyUI: Lock a Line, Add Sounds, Change the Words, Redub](https://youtu.be/tLFT8EVA9iU) (18:18)
 
 Four ways to work with voices in MiniMax H3, made locally on an **RTX 3080 10 GB**. In the video every graph is built
 from an empty canvas; these are the same workflows, and each one was run on the GPU from a fresh ComfyUI start before
