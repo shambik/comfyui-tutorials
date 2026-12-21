@@ -2,7 +2,8 @@
 
 [![Alien Delivery thumbnail](thumbnail.jpg)](https://youtu.be/jVRbz8Qd4DI)
 
-> ▶ **Watch the finished film:** [Alien Delivery, AI sci-fi comedy short made 100% locally in ComfyUI](https://youtu.be/jVRbz8Qd4DI) (1:47)
+> ▶ **Watch the official clip:** [Alien Delivery, AI sci-fi comedy short made 100% locally in ComfyUI](https://youtu.be/jVRbz8Qd4DI) (1:47).
+> This is the film itself. There is no video tutorial for it; the written guide is on this page.
 
 A 106-second live-action-style sci-fi comedy, made locally on an **RTX 3080 10 GB**. A pizza delivery guy crosses an
 alien canyon city to deliver a large pepperoni to Lord Kethra, on the top floor of a mushroom tower. 17 shots of 6 s,
